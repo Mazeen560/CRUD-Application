@@ -1,0 +1,329 @@
+{% extends 'todo_app/base.html' %}
+{% load static %}
+
+{% block title %}
+    {% if form.instance.id %}Edit Task{% else %}Add New Task{% endif %} | Todo Master App
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <h1 class="mb-0">
+            <i class="fas {% if form.instance.id %}fa-edit{% else %}fa-plus-circle{% endif %} me-2"></i>
+            {% if form.instance.id %}Edit Task{% else %}Add New Task{% endif %}
+        </h1>
+        <p class="text-muted">{% if form.instance.id %}Update your existing task{% else %}Create a new task to manage{% endif %}</p>
+    </div>
+    <div class="col-md-4 text-md-end">
+        <a href="{% url 'todo_list' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Tasks
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">
+            <i class="fas fa-clipboard-list me-2"></i>
+            Task Information
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="post" enctype="multipart/form-data" id="todo-form">
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {% for error in form.non_field_errors %}
+                    {{ error }}
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label for="{{ form.title.id_for_label }}" class="form-label">Title *</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.title.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.description.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text">Describe your task in detail (optional)</div>
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                    <div class="input-group">
+                        {{ form.category }}
+                        <a href="{% url 'category_create' %}?next={{ request.path|urlencode }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-plus"></i>
+                        </a>
+                    </div>
+                    {% if form.category.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.category.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="col-md-6">
+                    <label for="{{ form.due_date.id_for_label }}" class="form-label">Due Date</label>
+                    <div class="input-group">
+                        {{ form.due_date }}
+                        <span class="input-group-text">
+                            <i class="fas fa-calendar-alt"></i>
+                        </span>
+                    </div>
+                    {% if form.due_date.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.due_date.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <label for="{{ form.priority.id_for_label }}" class="form-label">Priority</label>
+                    {{ form.priority }}
+                    {% if form.priority.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.priority.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <div class="col-md-6">
+                    <label class="form-label">Status</label>
+                    <div class="d-flex mt-2">
+                        <div class="form-check form-switch">
+                            {{ form.completed }}
+                            <label class="form-check-label" for="{{ form.completed.id_for_label }}">
+                                Mark as completed
+                            </label>
+                        </div>
+                    </div>
+                    {% if form.completed.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.completed.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if form.instance.id %}
+            <!-- Attachment section (if you have attachments feature) -->
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label for="{{ form.attachment.id_for_label }}" class="form-label">Attachment</label>
+                    <div class="input-group">
+                        {{ form.attachment }}
+                        <span class="input-group-text">
+                            <i class="fas fa-paperclip"></i>
+                        </span>
+                    </div>
+                    {% if form.attachment.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.attachment.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    {% if form.instance.attachment %}
+                        <div class="form-text">
+                            Current: <a href="{{ form.instance.attachment.url }}" target="_blank">{{ form.instance.attachment_filename }}</a>
+                            <div class="form-check mt-1">
+                                {{ form.delete_attachment }}
+                                <label class="form-check-label" for="{{ form.delete_attachment.id_for_label }}">
+                                    Delete existing attachment
+                                </label>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="row mb-3">
+                <div class="col-md-12">
+                    <label for="{{ form.tags.id_for_label }}" class="form-label">Tags</label>
+                    {{ form.tags }}
+                    {% if form.tags.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.tags.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text">Separate tags with commas</div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <label for="{{ form.notes.id_for_label }}" class="form-label">Notes</label>
+                    {{ form.notes }}
+                    {% if form.notes.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.notes.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text">Additional private notes for this task</div>
+                </div>
+            </div>
+            
+            <div class="d-flex justify-content-end mt-4">
+                <a href="{% url 'todo_list' %}" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-times me-1"></i> Cancel
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas {% if form.instance.id %}fa-save{% else %}fa-plus{% endif %} me-1"></i>
+                    {% if form.instance.id %}Save Changes{% else %}Create Task{% endif %}
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Initialize date picker
+        const dueDateInput = document.getElementById('{{ form.due_date.id_for_label }}');
+        if (dueDateInput) {
+            new Pikaday({
+                field: dueDateInput,
+                format: 'YYYY-MM-DD',
+                toString(date, format) {
+                    const day = date.getDate();
+                    const month = date.getMonth() + 1;
+                    const year = date.getFullYear();
+                    return `${year}-${month < 10 ? '0' + month : month}-${day < 10 ? '0' + day : day}`;
+                },
+                onSelect: function() {
+                    dueDateInput.dispatchEvent(new Event('change'));
+                }
+            });
+        }
+
+        // Initialize select2 for category and tags
+        $('#{{ form.category.id_for_label }}').select2({
+            placeholder: 'Select a category',
+            allowClear: true,
+            width: '100%'
+        });
+
+        $('#{{ form.tags.id_for_label }}').select2({
+            placeholder: 'Enter tags',
+            tags: true,
+            tokenSeparators: [',', ' '],
+            width: '100%'
+        });
+
+        // Initialize rich text editor for description if needed
+        if (document.getElementById('{{ form.description.id_for_label }}')) {
+            ClassicEditor
+                .create(document.getElementById('{{ form.description.id_for_label }}'))
+                .catch(error => {
+                    console.error(error);
+                });
+        }
+
+        // Form validation
+        $('#todo-form').on('submit', function(e) {
+            let isValid = true;
+            
+            // Title validation
+            const titleField = $('#{{ form.title.id_for_label }}');
+            if (!titleField.val()) {
+                titleField.addClass('is-invalid');
+                titleField.after('<div class="invalid-feedback">Title is required</div>');
+                isValid = false;
+            } else {
+                titleField.removeClass('is-invalid');
+                titleField.addClass('is-valid');
+            }
+            
+            if (!isValid) {
+                e.preventDefault();
+                // Scroll to first error
+                const firstError = $('.is-invalid').first();
+                if (firstError.length) {
+                    $('html, body').animate({
+                        scrollTop: firstError.offset().top - 100
+                    }, 500);
+                }
+                
+                showNotification('Please correct the errors in the form', 'danger');
+            }
+        });
+        
+        // Helper function to show notifications
+        function showNotification(message, type = 'success') {
+            const notificationHtml = `
+                <div class="toast-container position-fixed bottom-0 end-0 p-3">
+                    <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing notifications
+            $('.toast-container').remove();
+            
+            // Add new notification
+            $('body').append(notificationHtml);
+            
+            // Show the notification
+            const toastElement = document.querySelector('.toast');
+            const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 3000 });
+            toast.show();
+        }
+
+        // Handle file input change
+        $('#{{ form.attachment.id_for_label }}').on('change', function() {
+            const fileName = $(this).val().split('\\').pop();
+            if (fileName) {
+                $(this).next('.input-group-text').text(fileName);
+            } else {
+                $(this).next('.input-group-text').html('<i class="fas fa-paperclip"></i>');
+            }
+        });
+    });
+</script>
+{% endblock %}

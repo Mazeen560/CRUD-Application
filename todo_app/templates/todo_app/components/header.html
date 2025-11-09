@@ -1,0 +1,79 @@
+{% load static %}
+<header>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'todo_list' %}">
+                <img src="{% static 'img/logo.svg' %}" alt="Crud Application" height="30" class="me-2">
+                
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.path == '/' or request.path == '/todo_list/' %}active{% endif %}" href="{% url 'todo_list' %}">
+                            <i class="fas fa-tasks me-1"></i> Tasks
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/todo/create/' in request.path %}active{% endif %}" href="{% url 'todo_create' %}">
+                            <i class="fas fa-plus-circle me-1"></i> New Task
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if '/categories/' in request.path %}active{% endif %}" href="{% url 'category_list' %}">
+                            <i class="fas fa-tags me-1"></i> Categories
+                        </a>
+                    </li>
+                </ul>
+                <div class="d-flex">
+                    <div class="dropdown">
+                        <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i> User
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-cog me-2"></i> Settings</a></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-moon me-2"></i> Dark Mode</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    {% if request.path != '/' and request.path != '/todo_list/' %}
+    <div class="bg-light py-2">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0 small">
+                    <li class="breadcrumb-item"><a href="{% url 'todo_list' %}">Home</a></li>
+                    
+                    {% if '/todo/create/' in request.path %}
+                        <li class="breadcrumb-item active" aria-current="page">New Task</li>
+                    {% elif '/todo/' in request.path and '/update/' in request.path %}
+                        <li class="breadcrumb-item active" aria-current="page">Edit Task</li>
+                    {% elif '/todo/' in request.path and '/delete/' in request.path %}
+                        <li class="breadcrumb-item active" aria-current="page">Delete Task</li>
+                    {% elif '/todo/' in request.path %}
+                        <li class="breadcrumb-item active" aria-current="page">Task Details</li>
+                    {% elif '/categories/' == request.path %}
+                        <li class="breadcrumb-item active" aria-current="page">Categories</li>
+                    {% elif '/category/create/' in request.path %}
+                        <li class="breadcrumb-item"><a href="{% url 'category_list' %}">Categories</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">New Category</li>
+                    {% elif '/category/' in request.path and '/update/' in request.path %}
+                        <li class="breadcrumb-item"><a href="{% url 'category_list' %}">Categories</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Edit Category</li> 
+                    {% elif '/category/' in request.path and '/delete/' in request.path %}
+                        <li class="breadcrumb-item"><a href="{% url 'category_list' %}">Categories</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">Delete Category</li>
+                    {% endif %}
+                </ol>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
+</header>

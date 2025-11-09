@@ -1,0 +1,568 @@
+{% extends 'todo_app/base.html' %}
+{% load static %}
+{% load todo_extras %}
+
+{% block title %}Todo List | Todo Master App{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h1 class="mb-0"><i class="fas fa-tasks me-2"></i>My Tasks</h1>
+        <p class="text-muted">Manage your tasks effectively</p>
+    </div>
+    <div class="col-md-6 text-md-end">
+        <a href="{% url 'todo_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> Add New Task
+        </a>
+        <a href="{% url 'category_list' %}" class="btn btn-outline-secondary ms-2">
+            <i class="fas fa-tags me-1"></i> Manage Categories
+        </a>
+    </div>
+</div>
+
+<!-- Statistics cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+        <div class="card border-0 shadow-sm bg-primary bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Total Tasks</h6>
+                        <h3 class="mb-0" id="total-count">{{ stats.total }}</h3>
+                    </div>
+                    <div class="display-4">
+                        <i class="fas fa-list"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+        <div class="card border-0 shadow-sm bg-success bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Completed</h6>
+                        <h3 class="mb-0" id="completed-count">{{ stats.completed }}</h3>
+                    </div>
+                    <div class="display-4">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6 mb-3 mb-md-0">
+        <div class="card border-0 shadow-sm bg-warning bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Active</h6>
+                        <h3 class="mb-0" id="active-count">{{ stats.active }}</h3>
+                    </div>
+                    <div class="display-4">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-sm-6">
+        <div class="card border-0 shadow-sm bg-danger bg-gradient text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="card-title">Overdue</h6>
+                        <h3 class="mb-0" id="overdue-count">{{ stats.overdue }}</h3>
+                    </div>
+                    <div class="display-4">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-light">
+        <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Filters</h5>
+    </div>
+    <div class="card-body">
+        <form id="filter-form" method="get" class="row g-3">
+            {% csrf_token %}
+            <div class="col-md-3">
+                <label for="{{ filter_form.status.id_for_label }}" class="form-label">Status</label>
+                {{ filter_form.status }}
+            </div>
+            <div class="col-md-3">
+                <label for="{{ filter_form.category.id_for_label }}" class="form-label">Category</label>
+                {{ filter_form.category }}
+            </div>
+            <div class="col-md-3">
+                <label for="{{ filter_form.priority.id_for_label }}" class="form-label">Priority</label>
+                {{ filter_form.priority }}
+            </div>
+            <div class="col-md-3">
+                <label for="{{ filter_form.search.id_for_label }}" class="form-label">Search</label>
+                <input type="text" id="search-todo" name="search" class="form-control" placeholder="Search tasks..." value="{{ filter_form.search.value|default:'' }}">
+            </div>
+            <div class="col-12 d-flex justify-content-end mt-3">
+                <button type="button" id="reset-filters" class="btn btn-outline-secondary me-2">
+                    <i class="fas fa-redo me-1"></i> Reset
+                </button>
+                <button type="submit" id="apply-filters" class="btn btn-primary">
+                    <i class="fas fa-search me-1"></i> Apply Filters
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Todo List -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-clipboard-list me-2"></i>Tasks List</h5>
+        <span class="badge bg-primary tasks-count">{{ todos.paginator.count }} tasks</span>
+    </div>
+    <div class="card-body p-0" id="tasks-container">
+        {% if todos %}
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 3%">#</th>
+                            <th style="width: 3%"></th>
+                            <th style="width: 35%">Title</th>
+                            <th style="width: 12%">Priority</th>
+                            <th style="width: 15%">Category</th>
+                            <th style="width: 15%">Due Date</th>
+                            <th style="width: 17%">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for todo in todos %}
+                            <tr class="task-row {% if todo.completed %}table-success completed{% elif todo.is_overdue %}table-danger overdue{% endif %}" data-id="{{ todo.id }}" data-overdue="{% if todo.is_overdue %}true{% else %}false{% endif %}">
+                                <td>{{ forloop.counter0|add:todos.start_index }}</td>
+                                <td>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input toggle-todo" 
+                                            data-id="{{ todo.id }}" 
+                                            {% if todo.completed %}checked{% endif %}>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="{% url 'todo_detail' todo.id %}" class="card-title text-decoration-none {% if todo.completed %}{% endif %}">
+                                        {{ todo.title }}
+                                    </a>
+                                    {% if todo.description %}
+                                        <p class="card-text mb-0 small {% if todo.completed %}{% endif %}">
+                                            {{ todo.description|truncatechars:50 }}
+                                        </p>
+                                    {% endif %}
+                                </td>
+                                <td class="priority-cell">{{ todo.priority|priority_badge }}</td>
+                                <td>
+                                    <div class="category-cell" data-category="{{ todo.category.name|default:'' }}" data-category-id="{{ todo.category.id|default:'' }}" data-category-color="{{ todo.category.color|default:'' }}">
+                                        {% if todo.category %}
+                                            <span class="badge category-badge" style="background-color: {{ todo.category.color }}">
+                                                {{ todo.category.name }}
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td class="{% get_due_date_class todo %}">
+                                    {% if todo.due_date %}
+                                        <i class="far {% if todo.is_overdue %}fa-calendar-times{% else %}fa-calendar-alt{% endif %} me-1"></i>
+                                        {{ todo.due_date|date:"M d, Y" }}
+                                    {% else %}
+                                        <span class="text-muted">No due date</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'todo_update' todo.id %}" class="btn btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{% url 'todo_detail' todo.id %}" class="btn btn-outline-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{% url 'todo_delete' todo.id %}" class="btn btn-outline-danger delete-task" data-id="{{ todo.id }}">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center p-5">
+                <img src="{% static 'img/empty-state.svg' %}" alt="No tasks" style="max-width: 200px; opacity: 0.5;" class="mb-3">
+                <h4>No tasks found</h4>
+                <p class="text-muted">You don't have any tasks matching your criteria.</p>
+                <a href="{% url 'todo_create' %}" class="btn btn-primary mt-2">
+                    <i class="fas fa-plus me-1"></i> Add Your First Task
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Pagination -->
+{% include 'todo_app/components/pagination.html' %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Toggle todo completion status
+        $(document).on('click', '.toggle-todo', function() {
+            const todoId = $(this).data('id');
+            const todoItem = $(this).closest('.task-row');
+            
+            $.ajax({
+                url: `/todos/api/todo/${todoId}/toggle/`,
+                type: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                success: function(response) {
+                    if (response.completed) {
+                        $(todoItem).addClass('completed table-success');
+                        $(todoItem).removeClass('overdue table-danger');
+                        $(todoItem).find('.card-title').addClass('text-muted text-decoration-line-through');
+                        $(todoItem).find('.card-text').addClass('text-muted');
+                        $(todoItem).find('.toggle-todo').prop('checked', true);
+                    } else {
+                        $(todoItem).removeClass('completed table-success');
+                        $(todoItem).find('.card-title').removeClass('text-muted text-decoration-line-through');
+                        $(todoItem).find('.card-text').removeClass('text-muted');
+                        $(todoItem).find('.toggle-todo').prop('checked', false);
+                        
+                        // Check if the todo is overdue
+                        if ($(todoItem).data('overdue') === true) {
+                            $(todoItem).addClass('overdue table-danger');
+                        }
+                    }
+                    
+                    // Update dashboard stats
+                    if (response.stats) {
+                        updateStats(response.stats);
+                    }
+                    
+                    // Show notification
+                    showNotification(response.completed ? 'Task completed!' : 'Task reopened!');
+                },
+                error: function() {
+                    showNotification('Error updating task status', 'error');
+                }
+            });
+        });
+        
+        // Handle filter form submission with AJAX
+        $('#filter-form').on('submit', function(e) {
+            e.preventDefault();
+            
+            // Get filter values
+            const status = $('select[name="status"]').val();
+            const category = $('select[name="category"]').val();
+            const priority = $('select[name="priority"]').val();
+            const search = $('#search-todo').val();
+            
+            // Show loading indicator
+            $('#tasks-container').html('<div class="text-center my-5"><div class="spinner-border" role="status"><span class="visually-hidden">Loading...</span></div></div>');
+            
+            // Send filter request
+            $.ajax({
+                url: '/todos/api/tasks/filter/',
+                type: 'GET',
+                data: {
+                    status: status,
+                    category: category,
+                    priority: priority,
+                    search: search
+                },
+                success: function(response) {
+                    // If no tasks found
+                    if (response.tasks.length === 0) {
+                        $('#tasks-container').html(`
+                            <div class="text-center p-5">
+                                <img src="/static/img/empty-state.svg" alt="No tasks" style="max-width: 200px; opacity: 0.5;" class="mb-3">
+                                <h4>No tasks found</h4>
+                                <p class="text-muted">You don't have any tasks matching your criteria.</p>
+                                <a href="/todos/create/" class="btn btn-primary mt-2">
+                                    <i class="fas fa-plus me-1"></i> Add New Task
+                                </a>
+                            </div>
+                        `);
+                        $('.tasks-count').text('0 tasks');
+                        return;
+                    }
+                    
+                    // Create task table HTML
+                    let tableHtml = `
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width: 3%">#</th>
+                                        <th style="width: 3%"></th>
+                                        <th style="width: 35%">Title</th>
+                                        <th style="width: 12%">Priority</th>
+                                        <th style="width: 15%">Category</th>
+                                        <th style="width: 15%">Due Date</th>
+                                        <th style="width: 17%">Actions</th>
+                                        </tr>
+                                </thead>
+                                <tbody>`;
+                    
+                    // Add tasks to table
+                    response.tasks.forEach((todo, index) => {
+                        const isCompleted = todo.completed ? 'completed table-success' : '';
+                        const isOverdue = !todo.completed && todo.is_overdue ? 'overdue table-danger' : '';
+                        const titleClass = todo.completed ? 'text-muted text-decoration-line-through' : '';
+                        const textClass = todo.completed ? 'text-muted' : '';
+                        const checkedAttr = todo.completed ? 'checked' : '';
+                        
+                        tableHtml += `
+                            <tr class="task-row ${isCompleted} ${isOverdue}" data-id="${todo.id}" data-overdue="${todo.is_overdue}">
+                                <td>${index + 1}</td>
+                                <td>
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input toggle-todo" 
+                                            data-id="${todo.id}" ${checkedAttr}>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="/todos/${todo.id}/" class="card-title text-decoration-none ${titleClass}">
+                                        ${todo.title}
+                                    </a>
+                                    ${todo.description ? `
+                                        <p class="card-text mb-0 small ${textClass}">
+                                            ${todo.description.length > 50 ? todo.description.substring(0, 50) + '...' : todo.description}
+                                        </p>` : ''}
+                                </td>
+                                <td class="priority-cell">
+                                    ${getPriorityBadge(todo.priority)}
+                                </td>
+                                <td>
+                                    <div class="category-cell" data-category="${todo.category?.name || ''}" data-category-id="${todo.category?.id || ''}" data-category-color="${todo.category?.color || ''}">
+                                        ${todo.category ? `
+                                            <span class="badge category-badge" style="background-color: ${todo.category.color}">
+                                                ${todo.category.name}
+                                            </span>` : `<span class="text-muted">—</span>`}
+                                    </div>
+                                </td>
+                                <td class="${getDueDateClass(todo)}">
+                                    ${todo.due_date ? `
+                                        <i class="far ${todo.is_overdue ? 'fa-calendar-times' : 'fa-calendar-alt'} me-1"></i>
+                                        ${formatDate(todo.due_date)}` : `<span class="text-muted">No due date</span>`}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="/todos/${todo.id}/edit/" class="btn btn-outline-primary">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="/todos/${todo.id}/" class="btn btn-outline-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="/todos/${todo.id}/delete/" class="btn btn-outline-danger delete-task" data-id="${todo.id}">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>`;
+                    });
+                    
+                    tableHtml += `
+                                </tbody>
+                            </table>
+                        </div>`;
+                    
+                    // Update the tasks container with the new table
+                    $('#tasks-container').html(tableHtml);
+                    
+                    // Update the tasks count
+                    $('.tasks-count').text(`${response.tasks.length} tasks`);
+                    
+                    // Update stats if available
+                    if (response.stats) {
+                        updateStats(response.stats);
+                    }
+                },
+                error: function() {
+                    showNotification('Error fetching tasks', 'error');
+                    $('#tasks-container').html(`
+                        <div class="text-center p-5">
+                            <h4>Something went wrong</h4>
+                            <p class="text-muted">Failed to load tasks. Please try again.</p>
+                            <button class="btn btn-primary mt-2" onclick="location.reload()">
+                                <i class="fas fa-sync me-1"></i> Reload
+                            </button>
+                        </div>
+                    `);
+                }
+            });
+        });
+        
+        // Reset filters
+        $('#reset-filters').on('click', function() {
+            // Reset form fields
+            $('select[name="status"]').val('');
+            $('select[name="category"]').val('');
+            $('select[name="priority"]').val('');
+            $('#search-todo').val('');
+            
+            // Submit the form
+            $('#filter-form').submit();
+        });
+        
+        // Delete task
+        $(document).on('click', '.delete-task', function(e) {
+            e.preventDefault();
+            const todoId = $(this).data('id');
+            
+            if (confirm('Are you sure you want to delete this task?')) {
+                $.ajax({
+                    url: `/todos/todo/${todoId}/delete/`,
+                    type: 'POST',
+                    headers: {
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    success: function(response) {
+                        
+                            
+                            // If no tasks left, show empty state
+                            if ($('.task-row').length === 0) {
+                                $('#tasks-container').html(`
+                                    <div class="text-center p-5">
+                                        <img src="/static/img/empty-state.svg" alt="No tasks" style="max-width: 200px; opacity: 0.5;" class="mb-3">
+                                        <h4>No tasks found</h4>
+                                        <p class="text-muted">You don't have any tasks matching your criteria.</p>
+                                        <a href="/todos/create/" class="btn btn-primary mt-2">
+                                            <i class="fas fa-plus me-1"></i> Add New Task
+                                        </a>
+                                    </div>
+                                `);
+                            }
+                            
+                            // Update stats
+                            if (response.stats) {
+                                updateStats(response.stats);
+                            }
+                            
+                            // Update task count
+                            const taskCount = $('.task-row').length;
+                            $('.tasks-count').text(`${taskCount} tasks`);
+                            
+                            // Show notification
+                            showNotification('Task deleted successfully!');
+                        });
+                    },
+                    error: function() {
+                        showNotification('Error deleting task', 'error');
+                    }
+                });
+            }
+        });
+        
+        // Helper function to get CSRF token
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        
+        // Helper function to update stats
+        function updateStats(stats) {
+            $('#total-count').text(stats.total);
+            $('#completed-count').text(stats.completed);
+            $('#active-count').text(stats.active);
+            $('#overdue-count').text(stats.overdue);
+        }
+        
+        // Helper function to show notifications
+        function showNotification(message, type = 'success') {
+            const notificationHtml = `
+                <div class="toast-container position-fixed bottom-0 end-0 p-3">
+                    <div class="toast align-items-center text-white bg-${type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                ${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing notifications
+            $('.toast-container').remove();
+            
+            // Add new notification
+            $('body').append(notificationHtml);
+            
+            // Show the notification
+            const toastElement = document.querySelector('.toast');
+            const toast = new bootstrap.Toast(toastElement, { autohide: true, delay: 3000 });
+            toast.show();
+        }
+        
+        // Helper function to format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            return `${months[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+        }
+        
+        // Helper function to get priority badge
+        function getPriorityBadge(priority) {
+            switch(priority) {
+                case 'high':
+                    return '<span class="badge bg-danger">High</span>';
+                case 'medium':
+                    return '<span class="badge bg-warning text-dark">Medium</span>';
+                case 'low':
+                    return '<span class="badge bg-info text-dark">Low</span>';
+                default:
+                    return '<span class="badge bg-secondary">None</span>';
+            }
+        }
+        
+        // Helper function to get due date class
+        function getDueDateClass(todo) {
+            if (todo.completed) {
+                return 'text-muted';
+            } else if (todo.is_overdue) {
+                return 'text-danger';
+            } else if (todo.due_date) {
+                // Check if due date is within 24 hours
+                const dueDate = new Date(todo.due_date);
+                const today = new Date();
+                const tomorrow = new Date(today);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                
+                if (dueDate <= tomorrow) {
+                    return 'text-warning';
+                }
+            }
+            return '';
+        }
+    });
+</script>
+{% endblock %}

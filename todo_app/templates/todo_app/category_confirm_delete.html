@@ -1,0 +1,34 @@
+{% extends 'todo_app/base.html' %}
+{% load static %}
+
+{% block title %}Delete Category | Todo Master App{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col">
+        <h1>Delete Category</h1>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <p class="mb-4">Are you sure you want to delete the category "{{ category.name }}"?</p>
+        
+        {% if category.todos.count > 0 %}
+            <div class="alert alert-warning">
+                <i class="fas fa-exclamation-triangle"></i> 
+                This category has {{ category.todos.count }} associated tasks. 
+                Deleting this category will unassign it from those tasks.
+            </div>
+        {% endif %}
+        
+        <form method="post">
+            {% csrf_token %}
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'category_list' %}" class="btn btn-outline-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger">Delete Category</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
